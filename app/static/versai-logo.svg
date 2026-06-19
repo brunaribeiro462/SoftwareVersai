@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 220" role="img" aria-labelledby="title">
+  <title id="title">Versai Distribuidora</title>
+  <rect width="560" height="220" fill="#ffffff"/>
+  <g fill="none" stroke="#a68d2f" stroke-width="7" stroke-linecap="round">
+    <circle cx="280" cy="62" r="48"/>
+    <path d="M232 62h96M280 14v96M246 28c20 18 20 50 0 68M314 28c-20 18-20 50 0 68"/>
+    <path d="M240 42c24 7 56 7 80 0M240 82c24-7 56-7 80 0"/>
+  </g>
+  <text x="280" y="158" text-anchor="middle" fill="#172033" font-family="Georgia, 'Times New Roman', serif" font-size="78" font-weight="700" letter-spacing="4">VERSAI</text>
+  <text x="280" y="196" text-anchor="middle" fill="#a68d2f" font-family="Arial, Helvetica, sans-serif" font-size="34" font-weight="700">DISTRIBUIDORA</text>
+  <text x="455" y="128" fill="#172033" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700">®</text>
+</svg>

@@ -1,0 +1,437 @@
+STATUS DO PROJETO - SISTEMA DE CONFERENCIA DE EXPEDICAO - Bruna Ribeiro Santos
+Data: 25/05/2026
+
+============================================================
+1. RESUMO GERAL
+============================================================
+
+Ja foi desenvolvido um MVP funcional do sistema de conferencia de expedicao.
+
+O sistema ja permite:
+
+- fazer upload da Guia de Remessa em PDF;
+- fazer upload das Etiquetas de Envio em PDF;
+- ler automaticamente os dados principais da Guia de Remessa;
+- tentar ler automaticamente os dados das Etiquetas de Envio por OCR;
+- cruzar os pedidos usando Order ID;
+- identificar pedidos encontrados, pendentes ou com divergencia;
+- salvar os dados em banco local SQLite;
+- consultar pedido por Order ID ou codigo de rastreio;
+- marcar pedidos como conferidos;
+- visualizar resumo do lote processado;
+- acessar o sistema via navegador no computador principal;
+- acessar o sistema por outros dispositivos na mesma rede;
+- rodar o sistema via Docker.
+
+O sistema ainda esta em fase de MVP e validacao com arquivos reais.
+
+============================================================
+2. O QUE JA FOI FEITO
+============================================================
+
+2.1. Estrutura principal do sistema
+
+Status: CONCLUIDO
+
+Foi criada a estrutura principal da aplicacao, incluindo:
+
+- backend em Python;
+- API local;
+- interface web;
+- banco SQLite;
+- processamento de PDFs;
+- ambiente Docker.
+
+2.2. Upload dos documentos
+
+Status: CONCLUIDO
+
+O sistema ja possui tela para envio de:
+
+- PDF das Etiquetas de Envio;
+- PDF da Guia de Remessa.
+
+Os arquivos enviados sao validados e salvos para processamento.
+
+2.3. Leitura da Guia de Remessa
+
+Status: CONCLUIDO PARA O MODELO TESTADO
+
+A Guia de Remessa testada possui texto pesquisavel.
+
+O sistema ja consegue extrair:
+
+- Order ID;
+- SKU;
+- nome do produto;
+- quantidade.
+
+Os dados sao organizados em pedidos dentro de um lote de processamento.
+
+2.4. Leitura das Etiquetas de Envio
+
+Status: PARCIALMENTE CONCLUIDO
+
+As etiquetas testadas vieram como imagem dentro do PDF.
+
+Por isso, o sistema foi preparado para:
+
+- tentar OCR da pagina inteira;
+- se necessario, tentar OCR em regioes especificas da etiqueta;
+- tentar identificar Order ID;
+- tentar identificar codigo de rastreio;
+- usar associacao por sequencia quando o OCR nao conseguir ler algum dado.
+
+Nos testes realizados, o sistema conseguiu processar o lote de exemplo com:
+
+- 6 etiquetas lidas;
+- 6 pedidos na guia;
+- 6 pedidos associados;
+- 0 erros.
+
+Observacao:
+Como OCR depende da qualidade do PDF/imagem, ainda e necessario testar com mais arquivos reai.
+
+2.5. Cruzamento dos dados
+
+Status: CONCLUIDO
+
+O sistema cruza os dados principalmente por Order ID.
+
+Quando o Order ID da etiqueta e da guia batem, o pedido e associado corretamente.
+
+Quando a etiqueta nao pode ser lida por completo, mas a quantidade de paginas bate com a quantidade de pedidos da guia, o sistema usa a ordem das paginas como apoio operacional.
+
+2.6. Banco de dados local
+
+Status: CONCLUIDO
+
+Foi implementado banco SQLite local.
+
+O sistema salva:
+
+- lotes processados;
+- pedidos;
+- Order IDs;
+- SKUs;
+- nomes de produtos;
+- quantidades;
+- codigos de rastreio, quando lidos;
+- status de conferencia;
+- observacoes de leitura;
+- data/hora de conferencia.
+
+2.7. Interface web
+
+Status: CONCLUIDO EM MVP
+
+A interface web possui as seguintes etapas:
+
+1. Upload e Leitura
+2. Separacao
+3. Conferencia
+4. Resumo
+
+Funcionalidades disponiveis:
+
+- upload dos PDFs;
+- exibicao do resultado da leitura;
+- contagem de etiquetas, pedidos, acertos e erros;
+- consulta por codigo digitado/bipado;
+- tabela de pedidos processados;
+- marcacao de pedido como conferido;
+- resumo final do lote.
+
+2.8. Consulta por codigo
+
+Status: CONCLUIDO
+
+Na etapa de Separacao, o operador pode digitar ou bipar:
+
+- Order ID;
+- codigo de rastreio.
+
+O sistema consulta o lote atual e exibe o pedido correspondente.
+
+2.9. Acesso em rede local
+
+Status: CONCLUIDO
+
+O sistema pode ser acessado por outros computadores ou celulares na mesma rede.
+
+Exemplo:
+
+http://IP-DO-COMPUTADOR:8000
+
+Tambem foi documentada a necessidade de liberar a porta 8000 no firewall, quando necessario.
+
+2.10. Docker
+
+Status: CONCLUIDO
+
+O projeto ja possui:
+
+- Dockerfile;
+- docker-compose.yml;
+- instalacao do Tesseract OCR dentro da imagem Docker;
+- volumes para dados e uploads.
+
+Comando principal:
+
+docker compose up --build
+
+2.11. Documentacao
+
+Status: PARCIALMENTE CONCLUIDO
+
+Ja foram criados documentos de apoio:
+
+- manual de instalacao;
+- passo a passo Docker;
+- documentacao da leitura dos PDFs;
+- checklist de alinhamento com a proposta;
+- lista de pendencias atuais.
+
+Ainda pode ser criada uma documentacao final mais visual, com prints da tela e passo a passo para usuario leigo.
+
+2.12. App Android inicial
+
+Status: PROTOTIPO CRIADO
+
+Foi criada uma pasta inicial de app Android:
+
+android_app
+
+O app inicial foi pensado apenas para:
+
+- digitar codigo;
+- ler QRCode;
+- ler codigo de barras;
+- exibir o valor lido.
+
+Observacao:
+Esse app ainda nao esta integrado com a API e ainda precisa ser aberto/testado no Android Studio.
+
+============================================================
+3. O QUE ESTA PARCIAL OU PRECISA VALIDAR
+============================================================
+
+3.1. Precisao do OCR
+
+Status: EM VALIDACAO
+
+O OCR ja foi implementado e funcionou no lote de teste, mas precisa ser validado com mais PDFs reais.
+
+Pontos a validar:
+
+- se a Amazon mantem sempre o mesmo layout de etiqueta;
+- se o Order ID fica sempre na mesma regiao;
+- se o codigo de rastreio fica sempre na mesma regiao;
+- se o OCR se comporta bem em lotes maiores;
+- se existem etiquetas com qualidade inferior.
+
+3.2. Associacao por sequencia
+
+Status: FUNCIONAL, MAS COM RISCO OPERACIONAL
+
+Quando o OCR nao consegue ler uma etiqueta, o sistema pode associar por sequencia.
+
+Essa regra e util porque o processo atual ja usa a sequencia da guia e das etiquetas.
+
+Porem, se forem enviados arquivos errados com a mesma quantidade de paginas, existe risco de associacao incorreta.
+
+Obs: Falta validar se essa regra será mantida
+
+3.3. Busca por SKU e nome de produto
+
+Status: PENDENTE
+
+Hoje a consulta principal e por Order ID ou codigo de rastreio.
+
+Ainda falta implementar:
+
+- busca por SKU;
+- busca por nome do produto;
+- filtros operacionais mais completos.
+
+3.4. Historico operacional
+
+Status: PENDENTE
+
+Hoje o sistema registra se o pedido foi conferido e o horario da conferencia.
+
+Ainda falta um historico mais detalhado, por exemplo:
+
+- quando o lote foi criado;
+- quando um pedido foi consultado;
+- quando foi conferido;
+- qual dispositivo realizou a acao;
+- alteracoes de status.
+
+3.5. Imagem de produto por SKU
+
+Status: PENDENTE
+
+Ainda nao foi implementado cadastro de imagem do produto por SKU.
+
+Essa melhoria ajudaria no treinamento de funcionarios e na conferencia visual.
+
+3.6. App Android integrado
+
+Status: PENDENTE
+
+Foi criada uma base inicial de app Android, mas ele ainda nao consulta o sistema principal.
+
+Falta:
+
+- testar no Android Studio;
+- validar leitura de camera;
+- conectar com a API local;
+- consultar pedido pelo codigo lido;
+- exibir produto, SKU e quantidade.
+
+============================================================
+4. O QUE AINDA FALTA DESENVOLVER
+============================================================
+
+Prioridades tecnicas recomendadas:
+
+1. Testar com mais arquivos reais; (Se possível, muitos arquivos, quanto mais, melhor para fazer ajustes, tratamentos de erros, etc )
+2. Ajustar OCR conforme novos exemplos.
+3. Melhorar avisos quando algum pedido for associado por sequencia.
+4. Implementar busca por SKU.
+5. Implementar busca por nome de produto.
+6. Criar historico operacional.
+7. Criar cadastro ou associacao de imagem por SKU.
+8. Finalizar documentacao para usuario final com prints.
+9. Testar acesso em rede no ambiente real.
+10. Testar instalacao em computador diferente.
+11. Evoluir o app Android e integrar com a API.
+
+============================================================
+5. ITENS DA PROPOSTA - STATUS RESUMIDO
+============================================================
+
+Etapa 1 - Base Operacional do Sistema
+
+Status geral: MAJORITARIAMENTE CONCLUIDA EM MVP
+
+Itens concluidos:
+
+- upload da Guia de Remessa;
+- upload das Etiquetas de Envio;
+- validacao inicial dos arquivos;
+- leitura automatizada dos documentos;
+- extracao de Order ID, SKU, produto e quantidade da guia;
+- tentativa de leitura de Order ID e rastreio das etiquetas por OCR;
+- cruzamento por Order ID;
+- banco SQLite local;
+- painel web local;
+- visualizacao de pedidos;
+- status pendente/conferido;
+- consulta simples;
+- ambiente Docker.
+
+Itens ainda em validacao:
+
+- confiabilidade da leitura OCR em diferentes arquivos;
+- robustez da leitura do codigo de rastreio;
+- comportamento com lotes maiores.
+
+Etapa 2 - API, regras de negocio e endpoints
+
+Status geral: PARCIALMENTE CONCLUIDA
+
+Itens concluidos:
+
+- API local;
+- endpoints para lote;
+- endpoint para consulta por codigo;
+- endpoint para marcar pedido como conferido;
+- documentacao automatica da API;
+- organizacao de fila de pedidos;
+- controle de pendentes e conferidos.
+
+Itens pendentes:
+
+- busca por SKU;
+- busca por nome de produto;
+- filtros avancados;
+- historico detalhado de movimentacao.
+
+Observacao:
+A proposta mencionava Flask, mas o sistema foi implementado em FastAPI.
+FastAPI atende ao mesmo objetivo e ainda oferece documentacao automatica da API.
+
+Etapa 3 - Leitura por celular / codigo de barras
+
+Status geral: INICIADA
+
+Itens concluidos:
+
+- interface web responsiva;
+- possibilidade de acesso pelo celular via navegador;
+- base inicial de app Android criada;
+- prototipo do app com leitura de QRCode/codigo de barras.
+
+Itens pendentes:
+
+- testar app Android no Android Studio;
+- integrar app Android com a API;
+- consulta automatica ao banco pelo codigo lido;
+- exibicao de produto, SKU, quantidade e pedido no app;
+- validacao em celular real.
+
+============================================================
+6. RISCOS ATUAIS
+============================================================
+
+1. Qualidade e variacao dos PDFs
+
+Se a Amazon alterar o layout ou se os PDFs vierem com baixa qualidade, pode ser necessario ajustar o parser/OCR.
+
+2. OCR nao e 100% infalivel
+
+O sistema usa OCR para ler etiquetas em imagem.
+OCR pode falhar em alguns casos, por isso o sistema deve manter avisos e conferencia visual.
+
+3. Associacao por sequencia precisa de cuidado
+
+Se a etiqueta nao for lida e o sistema usar sequencia, e importante garantir que a guia e as etiquetas sejam do mesmo lote.
+
+4. Ambiente de rede do local
+
+Para acesso por outros dispositivos, pode ser necessario liberar firewall e validar a rede local.
+
+============================================================
+7. PROXIMO MARCO RECOMENDADO
+============================================================
+
+O proximo marco recomendado e realizar uma rodada de testes usando arquivos reais de diferentes dias.
+
+Objetivo:
+
+- validar leitura em lotes reais;
+- identificar falhas de OCR;
+- ajustar mensagens de erro;
+- confirmar se a sequencia guia/etiqueta sempre bate;
+- levantar ajustes de interface antes de evoluir para app integrado.
+
+============================================================
+8. CONCLUSAO
+============================================================
+
+O sistema ja possui uma base funcional e testavel.
+
+Ele ja atende ao fluxo principal do MVP:
+
+- receber documentos;
+- ler dados;
+- cruzar pedidos;
+- exibir resultados;
+- permitir conferencia;
+- salvar informacoes localmente;
+- rodar em ambiente Docker.
+
+Ainda faltam melhorias de robustez, historico, buscas avancadas, imagens de produto e evolucao do app Android para integracao completa.
+

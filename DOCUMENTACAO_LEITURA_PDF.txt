@@ -1,0 +1,633 @@
+DOCUMENTACAO - COMO E FEITA A LEITURA DOS PDFs
+Projeto: Conferencia de Expedicao Amazon
+Data: 22/05/2026
+
+============================================================
+1. OBJETIVO DA LEITURA
+============================================================
+
+O sistema foi criado para receber dois documentos em PDF:
+
+1. Etiquetas de Envio
+2. Guia de Remessa
+
+A partir desses dois arquivos, o sistema tenta identificar os pedidos do dia,
+cruzar as informacoes e montar uma fila de conferencia para a expedicao.
+
+O principal campo usado para fazer o cruzamento e o Order ID da Amazon.
+Exemplo:
+
+701-0557663-5065858
+
+Quando o mesmo Order ID aparece na guia e na etiqueta, o pedido e considerado
+associado corretamente.
+
+============================================================
+2. BIBLIOTECAS UTILIZADAS
+============================================================
+
+As principais bibliotecas usadas no backend sao:
+
+FastAPI
+- Usada para criar a API web.
+- Recebe os uploads dos PDFs.
+- Disponibiliza endpoints para consultar lotes, pedidos e conferencias.
+- Tambem serve a tela web local.
+
+SQLAlchemy
+- Usada para comunicar com o banco de dados.
+- Permite salvar lotes, pedidos, status de conferencia, SKU, quantidade e dados
+  extraidos.
+
+SQLite
+- Banco de dados local usado no MVP.
+- Armazena os dados em um arquivo local.
+- E suficiente para uma operacao simples em computador local ou rede interna.
+
+PyMuPDF
+- Biblioteca Python usada para abrir e ler os PDFs.
+- No codigo, ela e importada como "fitz".
+- Quando o PDF tem texto pesquisavel, o PyMuPDF consegue extrair esse texto
+  diretamente, sem precisar de OCR.
+
+python-multipart
+- Biblioteca necessaria para o FastAPI receber arquivos enviados por formulario.
+- Sem ela, o upload dos PDFs nao funciona corretamente.
+
+Uvicorn
+- Servidor usado para rodar a aplicacao FastAPI.
+
+============================================================
+3. ARQUIVOS PRINCIPAIS DO SISTEMA
+============================================================
+
+app/main.py
+- Contem a API principal.
+- Recebe os uploads.
+- Chama as funcoes de leitura dos PDFs.
+- Cria o lote no banco.
+- Salva os pedidos processados.
+- Disponibiliza endpoints para consulta e conferencia.
+
+app/pdf_parser.py
+- Contem a logica de leitura e interpretacao dos PDFs.
+- Extrai texto do PDF.
+- Identifica Order ID, SKU, nome do produto, quantidade e codigo de rastreio
+  quando possivel.
+- Faz tratamento especifico para guia e etiquetas.
+
+app/models.py
+- Define as tabelas do banco de dados.
+- Tabelas principais:
+  - batches: lote de processamento
+  - orders: pedidos encontrados no lote
+
+app/schemas.py
+- Define os formatos de resposta da API.
+
+app/static/
+- Contem a interface web: HTML, CSS e JavaScript.
+
+============================================================
+4. FLUXO GERAL DO PROCESSAMENTO
+============================================================
+
+O fluxo completo funciona assim:
+
+1. O usuario acessa a tela web.
+2. O usuario seleciona os dois PDFs:
+   - Etiquetas de Envio
+   - Guia de Remessa
+3. A tela envia os arquivos para a API.
+4. A API valida se os arquivos sao PDFs.
+5. Os arquivos sao salvos na pasta de uploads.
+6. O sistema le a Guia de Remessa.
+7. O sistema le as Etiquetas de Envio.
+8. O sistema cruza as informacoes pelo Order ID.
+9. Um lote e criado no banco de dados.
+10. Os pedidos encontrados sao salvos no banco.
+11. A tela mostra:
+    - quantidade de etiquetas lidas
+    - quantidade de pedidos na guia
+    - quantidade de pedidos associados corretamente
+    - quantidade de erros ou divergencias
+
+============================================================
+5. COMO A GUIA DE REMESSA E LIDA
+============================================================
+
+A Guia de Remessa usada nos testes e um PDF com texto pesquisavel.
+Isso significa que o texto esta embutido no PDF e pode ser lido diretamente
+pelo PyMuPDF.
+
+O processo e:
+
+1. O PyMuPDF abre o arquivo PDF.
+2. O sistema percorre pagina por pagina.
+3. Para cada pagina, o sistema extrai o texto com:
+
+   page.get_text("text")
+
+4. O texto extraido e normalizado:
+   - remove linhas vazias
+   - remove espacos desnecessarios
+   - padroniza quebras de linha
+
+5. Em cada pagina, o sistema procura o Order ID usando expressoes regulares.
+
+Exemplo de padrao procurado:
+
+000-0000000-0000000
+
+Na pratica, o sistema reconhece valores como:
+
+701-0557663-5065858
+702-4695942-4302633
+
+6. Depois de encontrar o Order ID, o sistema extrai:
+
+- SKU
+- nome do produto
+- quantidade
+
+============================================================
+6. COMO O ORDER ID E IDENTIFICADO
+============================================================
+
+O Order ID da Amazon segue um formato bem caracteristico:
+
+3 numeros - 7 numeros - 7 numeros
+
+Exemplo:
+
+701-0557663-5065858
+
+No codigo, isso e identificado por uma expressao regular.
+
+Padrao conceitual:
+
+\d{3}-\d{7}-\d{7}
+
+Isso significa:
+
+- 3 digitos
+- hifen
+- 7 digitos
+- hifen
+- 7 digitos
+
+Esse e o campo mais importante do sistema, porque e usado como chave de
+associacao entre guia e etiqueta.
+
+============================================================
+7. COMO O SKU E IDENTIFICADO
+============================================================
+
+Na guia, o SKU aparece em linhas como:
+
+SKU: S-VD-M_1KG
+SKU: STR_3
+SKU: PQ-RW3R-MVT4
+
+O sistema procura uma linha que comece com "SKU:" e captura o valor logo depois.
+
+Exemplo:
+
+Linha encontrada:
+SKU: STR_3
+
+Valor salvo:
+STR_3
+
+============================================================
+8. COMO O NOME DO PRODUTO E IDENTIFICADO
+============================================================
+
+Na Guia de Remessa, o nome do produto aparece na area de detalhes do produto.
+
+O sistema usa como referencia o trecho entre:
+
+Detalhes do produto
+
+e:
+
+SKU:
+
+Tudo que estiver nesse intervalo e considerado parte do nome do produto,
+ignorando linhas auxiliares como:
+
+- Quantidade
+- Preco unitario
+- Total do pedido
+
+Exemplo extraido:
+
+Rolo de Filme Stretch Super Resistente com Tubete 50cm x 250m - 25 micras.
+Bobina Stretch Ideal para paletizacao e embalagens em geral
+
+============================================================
+9. COMO A QUANTIDADE E IDENTIFICADA
+============================================================
+
+O sistema procura a area da pagina onde aparece a palavra:
+
+Quantidade
+
+Depois disso, ele procura o primeiro numero proximo a essa area.
+
+Exemplo:
+
+Quantidade
+Detalhes do produto
+Preco unitario
+Total do pedido
+1
+Nome do produto...
+
+Nesse caso, a quantidade salva sera:
+
+1
+
+============================================================
+10. COMO AS ETIQUETAS DE ENVIO SAO LIDAS
+============================================================
+
+As Etiquetas de Envio testadas ate agora sao diferentes da Guia de Remessa.
+
+Embora estejam em PDF, elas nao possuem texto pesquisavel embutido.
+Na pratica, cada pagina funciona como uma imagem.
+
+Por isso, quando o PyMuPDF tenta executar:
+
+page.get_text("text")
+
+o retorno vem vazio.
+
+Por isso, o sistema agora tenta uma segunda etapa: OCR.
+
+OCR significa reconhecimento optico de caracteres. Ele tenta ler o texto impresso
+dentro da imagem da etiqueta.
+
+No codigo, essa tentativa e feita usando o recurso de OCR do PyMuPDF:
+
+page.get_textpage_ocr(...)
+
+Para funcionar localmente no Windows, e necessario ter o Tesseract OCR instalado
+e acessivel no PATH do sistema. No Docker, o Tesseract e instalado dentro da
+imagem do projeto.
+
+Com OCR ativo, o sistema tenta ler diretamente da etiqueta campos como:
+
+- Order ID impresso
+- codigo de rastreio
+- texto visivel da etiqueta
+
+Se o OCR nao estiver disponivel ou nao conseguir ler a etiqueta, o sistema ainda
+consegue trabalhar usando uma regra operacional observada pela cliente:
+
+"A Guia de Remessa costuma vir na mesma sequencia das etiquetas."
+
+============================================================
+11. REGRA DE ASSOCIACAO POR SEQUENCIA
+============================================================
+
+Como as etiquetas testadas sao imagens, o sistema usa a seguinte regra de
+fallback:
+
+1. Conta quantas paginas existem no PDF das etiquetas.
+2. Conta quantos pedidos existem na Guia de Remessa.
+3. Se as duas quantidades forem iguais, o sistema assume que:
+
+   pagina 1 da etiqueta corresponde ao pedido 1 da guia
+   pagina 2 da etiqueta corresponde ao pedido 2 da guia
+   pagina 3 da etiqueta corresponde ao pedido 3 da guia
+   e assim por diante.
+
+Exemplo dos testes:
+
+Etiquetas:
+6 paginas
+
+Guia:
+6 pedidos
+
+Resultado:
+6 etiquetas associadas
+6 pedidos encontrados
+6 pedidos corretos
+0 erros
+
+Essa regra segue exatamente o processo manual informado pela cliente, onde a
+sequencia da guia geralmente bate com a sequencia das etiquetas.
+
+============================================================
+12. COMO O CRUZAMENTO E FEITO
+============================================================
+
+Depois da leitura, o sistema monta duas listas:
+
+Lista 1 - pedidos encontrados na guia
+Contem:
+- Order ID
+- SKU
+- nome do produto
+- quantidade
+
+Lista 2 - pedidos encontrados nas etiquetas
+Contem:
+- Order ID, quando o PDF tem texto pesquisavel
+- rastreio, quando for possivel ler
+- ou associacao por sequencia, quando a etiqueta for imagem
+
+Em seguida, o sistema cruza os dados.
+
+O cruzamento principal e feito pelo Order ID.
+
+Se o Order ID aparece nos dois documentos:
+
+status = encontrado na guia e na etiqueta
+
+Se aparece so na guia:
+
+status = encontrado na guia, mas nao encontrado na etiqueta
+
+Se aparece so na etiqueta:
+
+status = encontrado na etiqueta, mas nao encontrado na guia
+
+No caso atual, como as etiquetas sao imagens, o sistema associa por sequencia
+quando as quantidades batem.
+
+============================================================
+13. O QUE E SALVO NO BANCO DE DADOS
+============================================================
+
+Para cada processamento, o sistema cria um lote.
+
+No lote, sao salvos:
+
+- nome do arquivo de etiquetas
+- nome do arquivo da guia
+- quantidade de etiquetas
+- quantidade de pedidos na guia
+- quantidade de pedidos que deram certo
+- quantidade de erros
+- data e hora de criacao
+
+Para cada pedido, sao salvos:
+
+- numero de sequencia
+- Order ID
+- codigo de rastreio, quando disponivel
+- SKU
+- nome do produto
+- quantidade
+- se foi encontrado na etiqueta
+- se foi encontrado na guia
+- se ja foi conferido
+- observacoes
+- data e hora da conferencia, quando houver
+
+============================================================
+14. LIMITACAO ATUAL
+============================================================
+
+A principal limitacao atual e a leitura das etiquetas.
+
+Como o PDF das etiquetas esta em formato de imagem, o sistema nao consegue
+extrair diretamente o texto da etiqueta apenas com PyMuPDF.
+
+Por isso, neste momento:
+
+- o Order ID da etiqueta nao e lido diretamente
+- o codigo de rastreio da etiqueta nao e lido diretamente
+- o codigo de barras nao e lido diretamente
+
+O sistema resolve temporariamente usando a associacao por sequencia quando:
+
+- a quantidade de paginas das etiquetas bate com a quantidade de pedidos da guia
+
+Essa solucao funciona para o MVP porque segue o processo atual da cliente,
+mas nao e a forma mais robusta para uma versao final.
+
+============================================================
+15. COMO MELHORAR A LEITURA DAS ETIQUETAS
+============================================================
+
+Para uma versao mais completa, existem dois caminhos:
+
+1. OCR
+
+OCR significa reconhecimento optico de caracteres.
+Ele permite ler textos dentro de imagens.
+
+Com OCR, o sistema poderia ler diretamente da etiqueta:
+
+- Order ID
+- codigo de rastreio
+- endereco
+- outras informacoes impressas
+
+Ferramentas possiveis:
+
+- Tesseract OCR, ja previsto no projeto
+- Google Document AI
+- Amazon Textract
+- Azure Document Intelligence
+
+2. Leitura de codigo de barras / QR Code
+
+As etiquetas possuem codigos de barras e codigos 2D.
+Outra estrategia e ler esses codigos diretamente.
+
+Isso pode ser feito com bibliotecas especificas de barcode scanning.
+
+Possiveis ferramentas:
+
+- ZXing
+- pyzbar
+- OpenCV
+- html5-qrcode para leitura por camera no navegador
+
+============================================================
+16. RESULTADO DO TESTE ATUAL
+============================================================
+
+Com os PDFs testados:
+
+Guia de Remessa:
+- texto pesquisavel
+- leitura funcionou
+- Order ID funcionou
+- SKU funcionou
+- produto funcionou
+- quantidade funcionou
+
+Etiquetas de Envio:
+- PDF em formato de imagem
+- leitura direta de texto nao funcionou
+- OCR foi adicionado como tentativa automatica quando Tesseract estiver disponivel
+- se OCR nao estiver disponivel ou nao conseguir ler, associacao por sequencia funciona como fallback
+
+Resultado final apos ajuste:
+
+Etiquetas lidas: 6
+Pedidos na guia: 6
+Pedidos que deram certo: 6
+Erros: 0
+
+============================================================
+17. EXPLICACAO SIMPLES PARA APRESENTAR
+============================================================
+
+O sistema recebe os PDFs da guia e das etiquetas. A guia possui texto interno,
+entao o sistema consegue ler diretamente os dados do pedido, como Order ID, SKU,
+produto e quantidade.
+
+As etiquetas testadas vieram como imagem dentro do PDF. Por isso, o sistema
+tenta primeiro usar OCR para ler o Order ID impresso. Se o OCR nao estiver
+disponivel ou nao conseguir ler, entra uma regra de sequencia: se a quantidade
+de paginas das etiquetas for igual a quantidade de pedidos da guia, o sistema
+associa a primeira etiqueta ao primeiro pedido, a segunda etiqueta ao segundo
+pedido, e assim por diante.
+
+Depois disso, os dados sao salvos no banco SQLite e exibidos na tela para
+conferencia. O operador pode consultar pedidos, conferir os itens e marcar cada
+pedido como conferido.
+
+============================================================
+18. PROXIMOS PASSOS TECNICOS RECOMENDADOS
+============================================================
+
+1. Testar com mais PDFs reais da cliente.
+2. Confirmar se a sequencia guia/etiqueta sempre bate.
+3. Validar o OCR com Tesseract instalado na maquina final.
+4. Ler o codigo de rastreio automaticamente.
+5. Adicionar leitura por camera no celular.
+6. Criar historico de movimentacao.
+7. Criar backup automatico do banco e dos uploads.
+
+============================================================
+19. ACESSO POR OUTRO COMPUTADOR OU CELULAR NA MESMA REDE
+============================================================
+
+O sistema pode ser acessado por outros computadores ou celulares desde que eles
+estejam na mesma rede do computador principal.
+
+O computador principal e aquele onde o sistema esta rodando.
+
+Exemplo:
+
+- computador principal: onde o Python/FastAPI esta executando
+- outro computador ou celular: dispositivo usado apenas para acessar a tela pelo
+  navegador
+
+------------------------------------------------------------
+19.1. DIFERENCA ENTRE 127.0.0.1 E 0.0.0.0
+------------------------------------------------------------
+
+Quando o sistema e iniciado usando:
+
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+
+ele fica disponivel apenas no proprio computador.
+
+Nesse caso, o endereco abaixo funciona somente na maquina principal:
+
+http://127.0.0.1:8000
+
+Outros computadores ou celulares nao conseguem acessar esse endereco, porque
+127.0.0.1 sempre significa "este proprio dispositivo".
+
+Para permitir acesso pela rede local, o sistema precisa ser iniciado assim:
+
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+O host 0.0.0.0 faz o servidor aceitar conexoes vindas de outros dispositivos da
+mesma rede.
+
+------------------------------------------------------------
+19.2. COMO DESCOBRIR O IP DO COMPUTADOR PRINCIPAL
+------------------------------------------------------------
+
+No computador principal, abra o PowerShell e execute:
+
+ipconfig
+
+Procure o endereco IPv4 da rede principal.
+
+Exemplo:
+
+Endereco IPv4: 192.168.0.199
+
+Nesse exemplo, os outros dispositivos devem acessar:
+
+http://192.168.0.199:8000
+
+O IP pode mudar dependendo da rede. Por isso, em cada instalacao e importante
+confirmar o IP atual do computador principal.
+
+------------------------------------------------------------
+19.3. LIBERACAO DA PORTA NO FIREWALL DO WINDOWS
+------------------------------------------------------------
+
+Mesmo com o sistema rodando corretamente, o Windows pode bloquear o acesso de
+outros dispositivos por causa do firewall.
+
+Neste projeto, a porta usada e:
+
+8000
+
+Para liberar a porta:
+
+1. Abrir o menu iniciar do Windows.
+2. Procurar por "Firewall do Windows Defender".
+3. Abrir "Configuracoes avancadas".
+4. Entrar em "Regras de Entrada".
+5. Clicar em "Nova Regra".
+6. Escolher a opcao "Porta".
+7. Selecionar "TCP".
+8. Informar a porta "8000".
+9. Escolher "Permitir a conexao".
+10. Marcar pelo menos a rede "Privada".
+11. Dar um nome para a regra, por exemplo:
+
+Sistema Conferencia Amazon - Porta 8000
+
+Depois disso, outros computadores ou celulares na mesma rede devem conseguir
+acessar o sistema pelo IP do computador principal.
+
+------------------------------------------------------------
+19.4. TESTE DE ACESSO
+------------------------------------------------------------
+
+No computador principal, testar:
+
+http://127.0.0.1:8000/health
+
+Em outro computador ou celular na mesma rede, testar:
+
+http://IP-DO-COMPUTADOR-PRINCIPAL:8000/health
+
+Exemplo:
+
+http://192.168.0.199:8000/health
+
+Se estiver funcionando, a resposta sera:
+
+{"status":"ok"}
+
+------------------------------------------------------------
+19.5. POSSIVEIS PROBLEMAS
+------------------------------------------------------------
+
+Se o acesso nao funcionar em outro dispositivo, verificar:
+
+1. Se o sistema foi iniciado com --host 0.0.0.0.
+2. Se o outro dispositivo esta na mesma rede.
+3. Se a porta 8000 foi liberada no firewall.
+4. Se o IP usado esta correto.
+5. Se a rede da empresa bloqueia comunicacao entre dispositivos.
+
+Em redes corporativas, pode haver bloqueios extras. Nesse caso, pode ser
+necessario pedir liberacao ao responsavel pela rede.

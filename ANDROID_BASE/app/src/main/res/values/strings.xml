@@ -1,0 +1,28 @@
+<resources>
+    <string name="app_name">Armoni</string>
+    <string name="scan_title">Conectar ao Armoni</string>
+    <string name="scan_subtitle">Busque o Armoni Pro ou Armoni Pocket ligado por perto.</string>
+    <string name="start_scan">Buscar Armoni</string>
+    <string name="stop_scan">Parar busca</string>
+    <string name="service_title">Armoni conectado</string>
+    <string name="start_treatment">Iniciar Tratamento</string>
+    <string name="finish_treatment">Finalizar Tratamento</string>
+    <string name="select_treatments">Selecionar Tratamentos</string>
+    <string name="verify_license">Verificar Licenca</string>
+    <string name="local_audio">Ouvir tratamento neste dispositivo</string>
+    <string name="disconnect">Desconectar</string>
+    <string name="treatments_title">Selecionar tratamentos</string>
+    <string name="night_mode">Modo Noturno</string>
+    <string name="conclude">Concluir</string>
+    <string name="back">Voltar</string>
+    <string name="esp_id_empty">ESP_ID: aguardando leitura</string>
+    <string name="info_empty">Informacoes do Armoni aparecerao aqui.</string>
+    <string name="esp_id_value">ESP_ID: %1$s</string>
+    <string name="info_value">INFO: %1$s</string>
+    <string name="characteristics_status">Caracteristicas BLE - comandos: %1$s | ESP-ID: %2$s | info: %3$s</string>
+    <string name="license_update">Licenca atualizada para %1$s\nData atual: %2$s\nHora atual: %3$s\nExpira em: %4$s</string>
+    <plurals name="device_count">
+        <item quantity="one">%d dispositivo encontrado</item>
+        <item quantity="other">%d dispositivos encontrados</item>
+    </plurals>
+</resources>

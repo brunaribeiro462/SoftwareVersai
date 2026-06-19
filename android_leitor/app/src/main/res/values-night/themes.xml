@@ -1,0 +1,9 @@
+<resources>
+    <style name="Base.Theme.LeitorConferencia" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">#1769F5</item>
+        <item name="colorSecondary">#0E7C68</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+
+    <style name="Theme.LeitorConferencia" parent="Base.Theme.LeitorConferencia" />
+</resources>

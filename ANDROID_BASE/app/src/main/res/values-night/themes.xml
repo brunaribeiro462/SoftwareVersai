@@ -1,0 +1,7 @@
+<resources>
+    <style name="Base.Theme.ARMONI_V21" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">#1E5AA8</item>
+        <item name="colorSecondary">#00A896</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+</resources>

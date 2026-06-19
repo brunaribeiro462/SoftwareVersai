@@ -1,0 +1,281 @@
+PASSO A PASSO - CRIAR E RODAR A IMAGEM DOCKER
+Projeto: Conferencia de Expedicao Amazon
+Data: 25/05/2026
+
+============================================================
+1. PRE-REQUISITOS
+============================================================
+
+Antes de rodar pelo Docker, verifique se:
+
+1. Docker Desktop esta instalado.
+2. Docker Desktop esta aberto.
+3. Docker Desktop terminou de iniciar.
+4. Voce esta na pasta do projeto.
+
+Pasta do projeto:
+
+D:\TCC_BRUNA
+
+No PowerShell:
+
+cd D:\TCC_BRUNA
+
+============================================================
+2. PARAR O SERVIDOR LOCAL, SE ESTIVER RODANDO
+============================================================
+
+Se o sistema estiver rodando pelo Python local, pare antes de iniciar pelo Docker.
+
+Se ele estiver rodando em uma janela do PowerShell, pressione:
+
+Ctrl + C
+
+Se ele foi iniciado em segundo plano, pode ser necessario encerrar os processos
+Python vinculados ao projeto.
+
+O objetivo e liberar a porta:
+
+8000
+
+============================================================
+3. CRIAR A IMAGEM E SUBIR O SISTEMA
+============================================================
+
+Na pasta do projeto, execute:
+
+docker compose up --build
+
+Esse comando faz duas coisas:
+
+1. Cria a imagem Docker da aplicacao.
+2. Sobe o container do sistema.
+
+Ou seja:
+
+--build = cria ou recria a imagem
+up = roda o sistema
+
+Esse e o comando mais pratico durante o desenvolvimento.
+
+Durante a criacao da imagem, o Docker usa o arquivo:
+
+Dockerfile
+
+E durante a execucao, usa o arquivo:
+
+docker-compose.yml
+
+============================================================
+4. O QUE A IMAGEM INSTALA
+============================================================
+
+A imagem Docker instala:
+
+- Python 3.11
+- Dependencias do requirements.txt
+- FastAPI
+- Uvicorn
+- SQLAlchemy
+- PyMuPDF
+- python-multipart
+- Tesseract OCR
+
+O Tesseract OCR e importante para tentar ler textos dentro das etiquetas que
+vierem como imagem.
+
+============================================================
+5. COMO ACESSAR O SISTEMA
+============================================================
+
+Depois que o Docker subir, acesse no navegador do computador principal:
+
+http://127.0.0.1:8000
+
+Ou:
+
+http://localhost:8000
+
+Para acessar de outro computador ou celular na mesma rede, use o IP do
+computador principal:
+
+http://IP-DO-COMPUTADOR:8000
+
+Exemplo:
+
+http://192.168.0.199:8000
+
+============================================================
+6. TESTE DE FUNCIONAMENTO
+============================================================
+
+Para testar se o sistema esta respondendo, acesse:
+
+http://127.0.0.1:8000/health
+
+Se estiver tudo certo, a resposta sera:
+
+{"status":"ok"}
+
+Tambem e possivel acessar a documentacao da API:
+
+http://127.0.0.1:8000/docs
+
+============================================================
+7. RODAR EM SEGUNDO PLANO
+============================================================
+
+Se quiser subir o sistema sem deixar o terminal preso nos logs, use:
+
+docker compose up --build -d
+
+O parametro -d significa "detached", ou seja, em segundo plano.
+
+Depois acesse normalmente:
+
+http://127.0.0.1:8000
+
+============================================================
+8. RODAR SEM BUILDAR NOVAMENTE
+============================================================
+
+Se a imagem ja foi criada antes e voce nao alterou codigo, dependencias ou
+Dockerfile, pode rodar sem buildar novamente:
+
+docker compose up
+
+Esse comando apenas sobe os containers usando a imagem existente.
+
+Para rodar sem buildar e em segundo plano:
+
+docker compose up -d
+
+Use esta opcao quando:
+
+- a imagem ja existe;
+- nao houve alteracao no codigo;
+- nao houve alteracao no Dockerfile;
+- nao houve alteracao no requirements.txt.
+
+============================================================
+9. VER LOGS DO CONTAINER
+============================================================
+
+Se o sistema estiver rodando em segundo plano e voce quiser ver os logs:
+
+docker compose logs -f
+
+Para sair da visualizacao dos logs:
+
+Ctrl + C
+
+Isso para apenas a visualizacao dos logs, nao necessariamente o container.
+
+============================================================
+10. PARAR O SISTEMA
+============================================================
+
+Para parar o sistema Docker:
+
+docker compose down
+
+Esse comando para e remove o container, mas preserva os volumes configurados.
+
+Os dados do banco e uploads ficam nos volumes Docker:
+
+- app_data
+- uploads
+
+============================================================
+11. RECRIAR A IMAGEM APOS ALTERACOES NO CODIGO
+============================================================
+
+Sempre que alterar codigo Python, dependencias ou Dockerfile, rode:
+
+docker compose up --build
+
+Se estiver em segundo plano:
+
+docker compose up --build -d
+
+============================================================
+12. POSSIVEIS ERROS
+============================================================
+
+ERRO:
+failed to connect to the docker API
+
+CAUSA PROVAVEL:
+Docker Desktop nao esta aberto ou ainda nao terminou de iniciar.
+
+SOLUCAO:
+Abra o Docker Desktop, aguarde iniciar completamente e rode novamente:
+
+docker compose up --build
+
+------------------------------------------------------------
+
+ERRO:
+port is already allocated
+
+CAUSA PROVAVEL:
+Ja existe outro processo usando a porta 8000.
+
+SOLUCAO:
+Pare o servidor local Python ou outro container que esteja usando essa porta.
+
+Comando para parar containers do projeto:
+
+docker compose down
+
+------------------------------------------------------------
+
+ERRO:
+O site abre no computador principal, mas nao abre em outro dispositivo.
+
+CAUSA PROVAVEL:
+Firewall do Windows bloqueando a porta 8000 ou dispositivos fora da mesma rede.
+
+SOLUCAO:
+Liberar a porta 8000 no Firewall do Windows e confirmar se os dispositivos estao
+na mesma rede.
+
+============================================================
+13. COMANDOS PRINCIPAIS
+============================================================
+
+Entrar na pasta:
+
+cd D:\TCC_BRUNA
+
+Criar imagem e subir:
+
+docker compose up --build
+
+Criar apenas a imagem, sem rodar:
+
+docker compose build
+
+Rodar usando imagem ja criada:
+
+docker compose up
+
+Criar imagem e subir em segundo plano:
+
+docker compose up --build -d
+
+Rodar em segundo plano usando imagem ja criada:
+
+docker compose up -d
+
+Ver logs:
+
+docker compose logs -f
+
+Parar:
+
+docker compose down
+
+Testar:
+
+http://127.0.0.1:8000/health

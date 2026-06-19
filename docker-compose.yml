@@ -1,0 +1,20 @@
+services:
+  api:
+    build: .
+    container_name: tcc_bruna_api
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: sqlite:////app/data/tcc_bruna.db
+      UPLOAD_DIR: /app/uploads
+      ENABLE_OCR: "true"
+      OCR_LANGUAGE: eng
+      OCR_DPI: "250"
+    volumes:
+      - app_data:/app/data
+      - uploads:/app/uploads
+    restart: unless-stopped
+
+volumes:
+  app_data:
+  uploads:

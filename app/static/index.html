@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Conferência de Expedição</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <aside class="side-menu collapsed" id="side-menu">
+      <button class="menu-toggle" id="menu-toggle" type="button">☰</button>
+      <nav class="menu-links" aria-label="Menu principal">
+        <button class="menu-link active" data-view="conference-view" type="button"><span>✓</span><strong>Conferência</strong></button>
+        <button class="menu-link" data-view="products-view" type="button"><span>▦</span><strong>Produtos cadastrados</strong></button>
+        <button class="menu-link" data-view="api-config-view" type="button"><span>⚙</span><strong>Configuração da API</strong></button>
+      </nav>
+    </aside>
+
+    <main class="app-shell">
+      <header class="app-header">
+        <img src="/static/versai-logo.png" alt="Versai Distribuidora" />
+        <div>
+          <strong>Sistema de Conferência de Expedição</strong>
+          <span>Versai Distribuidora</span>
+        </div>
+      </header>
+
+      <div class="app-view" id="conference-view">
+        <nav class="steps" aria-label="Etapas">
+          <button class="step active" data-step="upload"><span>1</span><strong>Upload e Leitura</strong><small>Etiquetas e Guia</small></button>
+          <button class="step" data-step="separation"><span>2</span><strong>Separação</strong><small>Escaneie os códigos</small></button>
+          <button class="step" data-step="conference"><span>3</span><strong>Conferência</strong><small>Valide os pedidos</small></button>
+          <button class="step" data-step="summary"><span>4</span><strong>Resumo</strong><small>Finalizar expedição</small></button>
+        </nav>
+
+        <section class="screen" id="upload">
+          <header class="screen-head">
+            <h1>Upload de Arquivos</h1>
+            <p>Faça o upload das etiquetas de envio e da guia de remessa para iniciar a conferência.</p>
+          </header>
+
+          <div class="info-box">
+            <div class="info-icon">i</div>
+            <div>
+              <strong>Como funciona</strong>
+              <p>Envie os dois PDFs. O sistema lê os Order IDs, cruza etiqueta e guia, e prepara a fila de pedidos.</p>
+            </div>
+          </div>
+
+          <form id="upload-form" class="upload-grid">
+            <article class="upload-card">
+              <h2>1. Etiquetas de Envio</h2>
+              <p>Upload do PDF contendo as etiquetas dos pedidos.</p>
+              <label class="dropzone">
+                <span class="upload-icon">⇧</span>
+                <strong>Arraste e solte o arquivo aqui</strong>
+                <small>ou</small>
+                <em>Selecionar arquivo</em>
+                <input id="shipping-labels" name="shipping_labels" type="file" accept="application/pdf" required />
+              </label>
+              <div class="file-row" id="labels-file">Nenhum arquivo selecionado</div>
+            </article>
+
+            <article class="upload-card">
+              <h2>2. Guia de Remessa</h2>
+              <p>Upload do PDF da guia de remessa do dia.</p>
+              <label class="dropzone">
+                <span class="upload-icon">⇧</span>
+                <strong>Arraste e solte o arquivo aqui</strong>
+                <small>ou</small>
+                <em>Selecionar arquivo</em>
+                <input id="remittance-guide" name="remittance_guide" type="file" accept="application/pdf" required />
+              </label>
+              <div class="file-row" id="guide-file">Nenhum arquivo selecionado</div>
+            </article>
+
+            <button class="primary action-wide" type="submit">Ler PDFs e cruzar pedidos</button>
+          </form>
+
+          <div class="success-box hidden" id="upload-result"></div>
+        </section>
+
+        <section class="screen hidden" id="separation">
+          <header class="screen-head">
+            <h1>Separação</h1>
+            <p>Bipe o código de rastreio ou Order ID. Leitores USB normalmente digitam automaticamente neste campo.</p>
+          </header>
+          <div class="scan-panel">
+            <input id="scan-input" placeholder="Bipe ou digite o código" autocomplete="off" />
+            <button class="primary" id="scan-button" type="button">Consultar</button>
+          </div>
+          <div id="scan-result" class="scan-result empty-state">Nenhum código consultado.</div>
+        </section>
+
+        <section class="screen hidden" id="conference">
+          <header class="screen-head">
+            <h1>Conferência</h1>
+            <p>Confira a fila, marque os pedidos separados e acompanhe pendências.</p>
+          </header>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Upload</th>
+                  <th>Order ID</th>
+                  <th>Rastreio</th>
+                  <th>SKU</th>
+                  <th>Produto</th>
+                  <th>Qtd</th>
+                  <th>Status</th>
+                  <th>Imagem</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="pending-orders-body"></tbody>
+              <tbody id="checked-orders-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="screen hidden" id="summary">
+          <header class="screen-head">
+            <h1>Resumo</h1>
+            <p>Visão final da expedição antes da coleta.</p>
+          </header>
+          <div id="summary-cards" class="summary-grid"></div>
+          <div id="issues" class="issues"></div>
+        </section>
+      </div>
+
+      <section class="screen app-view hidden" id="products-view">
+        <header class="screen-head">
+          <h1>Produtos cadastrados</h1>
+          <p>Consulte SKUs, cadastre produtos identificados na operação e mantenha imagens para conferência visual.</p>
+        </header>
+
+        <div class="product-actions">
+          <div class="scan-panel compact">
+            <input id="product-sku-input" placeholder="Bipe ou digite um SKU para cadastrar" autocomplete="off" />
+            <button class="primary" id="product-sku-button" type="button">Cadastrar SKU</button>
+          </div>
+          <div class="scan-panel compact">
+            <input id="product-filter-input" placeholder="Filtrar por SKU ou parte do nome" autocomplete="off" />
+            <button id="product-filter-button" type="button">Filtrar</button>
+          </div>
+        </div>
+
+        <div class="view-toggle">
+          <span>Visualização</span>
+          <button class="view-mode active" data-product-view-mode="cards" type="button">Miniaturas</button>
+          <button class="view-mode" data-product-view-mode="table" type="button">Planilha</button>
+        </div>
+
+        <div id="products-status" class="scan-result empty-state">Nenhum filtro aplicado.</div>
+        <div id="products-grid" class="products-grid"></div>
+      </section>
+
+      <section class="screen app-view hidden" id="api-config-view">
+        <header class="screen-head">
+          <h1>Configuração da API</h1>
+          <p>Use estes dados no app para conectar o celular ao sistema local.</p>
+        </header>
+
+        <div class="config-list">
+          <div class="config-row">
+            <span>IP/base da API</span>
+            <code id="config-base-url"></code>
+            <button data-copy-config="config-base-url" type="button">Copiar</button>
+          </div>
+          <div class="config-row">
+            <span>Endpoint lote atual</span>
+            <code id="config-latest-endpoint">/api/queue/current</code>
+            <button data-copy-config="config-latest-endpoint" type="button">Copiar</button>
+          </div>
+          <div class="config-row">
+            <span>Endpoint consulta</span>
+            <code id="config-scan-endpoint">/api/queue/scan/{code}</code>
+            <button data-copy-config="config-scan-endpoint" type="button">Copiar</button>
+          </div>
+          <div class="config-row">
+            <span>Endpoint OK</span>
+            <code id="config-check-endpoint">/api/orders/{order_id}/check</code>
+            <button data-copy-config="config-check-endpoint" type="button">Copiar</button>
+          </div>
+          <div class="config-row">
+            <span>Endpoint produto por SKU</span>
+            <code id="config-product-endpoint">/api/products/scan/{sku}</code>
+            <button data-copy-config="config-product-endpoint" type="button">Copiar</button>
+          </div>
+          <div class="config-row">
+            <span>Endpoint imagem por SKU</span>
+            <code id="config-image-endpoint">/api/product-images/sku/{sku}</code>
+            <button data-copy-config="config-image-endpoint" type="button">Copiar</button>
+          </div>
+        </div>
+
+        <div id="config-copy-status" class="scan-result empty-state">Nenhum item copiado.</div>
+      </section>
+    </main>
+
+    <script src="/static/app.js" charset="utf-8"></script>
+  </body>
+</html>

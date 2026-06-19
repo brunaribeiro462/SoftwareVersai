@@ -1,0 +1,6 @@
+1 - Permitir cadastrar foto ao bipar o código de rastreio;
+2 - Cadastrar foto pelo banco de dados(inserir botão para isso);
+3 - Na aba de conferência, zerar os conferidos, e manter os pendentes após ás 14h00;
+4 - Adicionar data de uploud nos pedidos;
+5 - Adicionar miniatura da imagem na aba de conferência;
+6 - Adicionar logo da empresa no header;
